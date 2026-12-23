@@ -157,6 +157,17 @@ function resync() {
 }
 setInterval(resync, 1000);
 
+// сначала обычное место, потом рядом с index.html
+async function loadTrack() {
+  let status;
+  for (const url of ["assets/clock.mp3", "clock.mp3"]) {
+    const res = await fetch(url, { cache: "no-cache" });
+    if (res.ok) return res.arrayBuffer();
+    status = res.status;
+  }
+  throw new Error("нет файла clock.mp3 (" + status + ")");
+}
+
 soundBtn.addEventListener("click", async () => {
   if (loading) return;
   if (on) {
@@ -173,16 +184,16 @@ soundBtn.addEventListener("click", async () => {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     await audio.resume();
     if (!buffer) {
-      const res = await fetch("assets/clock.mp3");
-      if (!res.ok) throw new Error(res.status);
-      buffer = await audio.decodeAudioData(await res.arrayBuffer());
+      buffer = await audio.decodeAudioData(await loadTrack());
     }
     on = true;
     play();
     soundBtn.textContent = "Выключить звук";
   } catch (e) {
     console.error(e);
-    soundBtn.textContent = "Ошибка звука, повторить";
+    soundBtn.textContent = location.protocol === "file:"
+      ? "Откройте сайт по ссылке, а не файлом"
+      : "Ошибка: " + (e.message || e.name);
   }
   loading = false;
 });
